@@ -1,7 +1,8 @@
 #!/bin/bash
 # Usage: git-hooks.sh
 # Utilise le dossier courant s'il s'appelle git-hooks, sinon le crée (uniquement
-# à la racine d'un projet git), puis y copie commit-msg et pre-push.
+# à la racine d'un projet git), puis y copie commit-msg, pre-push et test-commands.txt
+# (ce dernier n'est pas écrasé s'il existe déjà).
 
 TEMPLATES_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # Un alias git "!" s'exécute à la racine du dépôt : on revient là où l'utilisateur se trouvait.
@@ -30,6 +31,14 @@ for hook in hooks/commit-msg config_files/pre-push; do
   chmod +x "$TARGET_DIR/$name"
   echo "Importé : $TARGET_DIR/$name"
 done
+
+if [ ! -f "$TARGET_DIR/test-commands.txt" ]; then
+  cp "$TEMPLATES_DIR/config_files/test-commands.txt" "$TARGET_DIR/test-commands.txt" || {
+    echo "Erreur : impossible de copier test-commands.txt." >&2
+    exit 1
+  }
+  echo "Importé : $TARGET_DIR/test-commands.txt"
+fi
 
 GIT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
   echo "Erreur : ce dossier ne fait pas partie d'un dépôt git." >&2

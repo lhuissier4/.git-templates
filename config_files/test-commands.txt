@@ -1,0 +1,8 @@
+# Une commande par ligne, suivie d'une ligne "-> message d'erreur".
+# cd <sous-dossier> : les commandes suivantes s'exécutent dans ce dossier ; cd_racine revient à la racine.
+# Exemple :
+# npm run test
+# -> Erreur lors de l'exécution des tests.
+# cd ./sous_dossier
+# uv run pytest
+# -> "Echec" du test
