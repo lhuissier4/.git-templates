@@ -1,8 +1,8 @@
 #!/bin/bash
 # Usage: git-hooks.sh
 # Utilise le dossier courant s'il s'appelle git-hooks, sinon le crée (uniquement
-# à la racine d'un projet git), puis y copie commit-msg, pre-push et test-commands.txt
-# (ce dernier n'est pas écrasé s'il existe déjà).
+# à la racine d'un projet git), puis y copie commit-msg et pre-push (remplacés seulement s'ils diffèrent)
+# ainsi que pre-push-commands.txt (jamais remplacé s'il existe déjà).
 
 TEMPLATES_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # Un alias git "!" s'exécute à la racine du dépôt : on revient là où l'utilisateur se trouvait.
@@ -24,20 +24,25 @@ fi
 
 for hook in hooks/commit-msg config_files/pre-push; do
   name=$(basename "$hook")
-  if ! cp "$TEMPLATES_DIR/$hook" "$TARGET_DIR/$name"; then
+  dest="$TARGET_DIR/$name"
+  if [ -f "$dest" ] && cmp -s "$TEMPLATES_DIR/$hook" "$dest"; then
+    echo "Inchangé : $dest"
+    continue
+  fi
+  if ! cp "$TEMPLATES_DIR/$hook" "$dest"; then
     echo "Erreur : impossible de copier $name." >&2
     exit 1
   fi
-  chmod +x "$TARGET_DIR/$name"
-  echo "Importé : $TARGET_DIR/$name"
+  chmod +x "$dest"
+  echo "Importé : $dest"
 done
 
-if [ ! -f "$TARGET_DIR/test-commands.txt" ]; then
-  cp "$TEMPLATES_DIR/config_files/test-commands.txt" "$TARGET_DIR/test-commands.txt" || {
-    echo "Erreur : impossible de copier test-commands.txt." >&2
+if [ ! -f "$TARGET_DIR/pre-push-commands.txt" ]; then
+  cp "$TEMPLATES_DIR/config_files/pre-push-commands.txt" "$TARGET_DIR/pre-push-commands.txt" || {
+    echo "Erreur : impossible de copier pre-push-commands.txt." >&2
     exit 1
   }
-  echo "Importé : $TARGET_DIR/test-commands.txt"
+  echo "Importé : $TARGET_DIR/pre-push-commands.txt"
 fi
 
 GIT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {

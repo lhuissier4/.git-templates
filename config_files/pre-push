@@ -23,7 +23,7 @@ done
 echo "Exécution des tests avant le push..."
 
 HOOK_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
-COMMANDS_FILE="$HOOK_DIR/test-commands.txt"
+COMMANDS_FILE="$HOOK_DIR/pre-push-commands.txt"
 ROOT=$(git rev-parse --show-toplevel)
 
 if [[ ! -f "$COMMANDS_FILE" ]]; then

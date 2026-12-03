@@ -6,3 +6,6 @@
 # cd ./sous_dossier
 # uv run pytest
 # -> "Echec" du test
+# cd_racine
+# echo "Tests terminés"
+# -> Impossible d'afficher le message.
