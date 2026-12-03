@@ -2,33 +2,40 @@
 
 set -euo pipefail
 
+# Git passe toujours le nom et l'URL du remote en arguments : sans argument, le hook est lancé à la main et doit exécuter les tests.
 # Une suppression de branche ne pousse aucun code : elle ne déclenche pas les tests.
-pushes_code=false
 
-while read -r local_ref local_oid remote_ref remote_oid; do
-    if [[ ! "$local_oid" =~ ^0+$ ]]; then
-        pushes_code=true
+manual_run=false
+if [[ $# -eq 0 ]]; then
+    manual_run=true
+fi
+if [[ "$manual_run" == false ]]; then
+    pushes_code=false
+    while read -r local_ref local_oid remote_ref remote_oid; do
+        if [[ ! "$local_oid" =~ ^0+$ ]]; then
+            pushes_code=true
+        fi
+
+        if [[ "$remote_ref" != refs/heads/* || "$local_oid" =~ ^0+$ || "$remote_oid" =~ ^0+$ ]]; then
+            continue
+        fi
+
+        if ! git cat-file -e "${remote_oid}^{commit}" 2>/dev/null; then
+            echo "Push annulé avant les tests : $remote_ref contient un commit distant absent localement." >&2
+            echo "Exécutez git fetch puis intégrez les changements distants avant de pousser à nouveau." >&2
+            exit 1
+        fi
+
+        if ! git merge-base --is-ancestor "$remote_oid" "$local_oid"; then
+            echo "Push annulé avant les tests : $remote_ref ne peut pas être mise à jour en avance rapide (non-fast-forward)." >&2
+            echo "Intégrez les changements distants avec git pull (merge ou rebase) avant de pousser à nouveau." >&2
+            exit 1
+        fi
+    done
+
+    if [[ "$pushes_code" == false ]]; then
+        exit 0
     fi
-
-    if [[ "$remote_ref" != refs/heads/* || "$local_oid" =~ ^0+$ || "$remote_oid" =~ ^0+$ ]]; then
-        continue
-    fi
-
-    if ! git cat-file -e "${remote_oid}^{commit}" 2>/dev/null; then
-        echo "Push annulé avant les tests : $remote_ref contient un commit distant absent localement." >&2
-        echo "Exécutez git fetch puis intégrez les changements distants avant de pousser à nouveau." >&2
-        exit 1
-    fi
-
-    if ! git merge-base --is-ancestor "$remote_oid" "$local_oid"; then
-        echo "Push annulé avant les tests : $remote_ref ne peut pas être mise à jour en avance rapide (non-fast-forward)." >&2
-        echo "Intégrez les changements distants avec git pull (merge ou rebase) avant de pousser à nouveau." >&2
-        exit 1
-    fi
-done
-
-if [[ "$pushes_code" == false ]]; then
-    exit 0
 fi
 
 echo "Exécution des tests avant le push..."
