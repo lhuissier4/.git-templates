@@ -2,7 +2,14 @@
 
 set -euo pipefail
 
+# Une suppression de branche ne pousse aucun code : elle ne déclenche pas les tests.
+pushes_code=false
+
 while read -r local_ref local_oid remote_ref remote_oid; do
+    if [[ ! "$local_oid" =~ ^0+$ ]]; then
+        pushes_code=true
+    fi
+
     if [[ "$remote_ref" != refs/heads/* || "$local_oid" =~ ^0+$ || "$remote_oid" =~ ^0+$ ]]; then
         continue
     fi
@@ -20,6 +27,10 @@ while read -r local_ref local_oid remote_ref remote_oid; do
     fi
 done
 
+if [[ "$pushes_code" == false ]]; then
+    exit 0
+fi
+
 echo "Exécution des tests avant le push..."
 
 HOOK_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
@@ -31,7 +42,7 @@ if [[ ! -f "$COMMANDS_FILE" ]]; then
     exit 1
 fi
 
-# Lecture : une ligne par commande, suivie d'une ligne "-> message d'erreur" (sauf pour cd / cd_racine)
+# Lecture : une ligne par commande, suivie d'une ligne "-> message d'erreur" (sauf pour cd / cd_racine / echo)
 commands=()
 messages=()
 while IFS= read -r line || [[ -n "$line" ]]; do
@@ -49,10 +60,10 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     fi
 done < "$COMMANDS_FILE"
 
-is_cd() { [[ "$1" =~ ^[[:space:]]*(cd|cd_racine)([[:space:]]|$) ]]; }
+no_message_needed() { [[ "$1" =~ ^[[:space:]]*(cd|cd_racine|echo)([[:space:]]|$) ]]; }
 
 for i in "${!commands[@]}"; do
-    if ! is_cd "${commands[$i]}" && [[ -z "${messages[$i]}" ]]; then
+    if ! no_message_needed "${commands[$i]}" && [[ -z "${messages[$i]}" ]]; then
         echo "Erreur dans $COMMANDS_FILE : message d'erreur (-> ...) manquant pour la commande : ${commands[$i]}" >&2
         exit 1
     fi
@@ -83,9 +94,10 @@ for i in "${!commands[@]}"; do
         fi
         cd "$resolved"
     else
-        if ! bash -c "$cmd"; then
+        # stdin est déjà lu (références poussées) : les tests ne doivent rien y attendre.
+        if ! bash -c "$cmd" </dev/null; then
             echo >&2
-            echo "${messages[$i]}" >&2
+            [[ -n "${messages[$i]}" ]] && echo "${messages[$i]}" >&2
             echo "Tests échoués. Push annulé." >&2
             exit 1
         fi

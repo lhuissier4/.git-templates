@@ -1,4 +1,5 @@
 # Une commande par ligne, suivie d'une ligne "-> message d'erreur".
+# Les commandes cd, cd_racine et echo n'ont pas besoin de message.
 # cd <sous-dossier> : les commandes suivantes s'exécutent dans ce dossier ; cd_racine revient à la racine.
 # Exemple :
 # npm run test
