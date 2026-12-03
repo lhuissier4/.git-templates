@@ -5,9 +5,10 @@ set -euo pipefail
 # Git passe toujours le nom et l'URL du remote en arguments : sans argument, le hook est lancé à la main et doit exécuter les tests.
 # Une suppression de branche ne pousse aucun code : elle ne déclenche pas les tests.
 
-manual_run=false
 if [[ $# -eq 0 ]]; then
     manual_run=true
+else
+    manual_run=false
 fi
 if [[ "$manual_run" == false ]]; then
     pushes_code=false
